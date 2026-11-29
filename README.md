@@ -10,6 +10,8 @@ Golden Bite: while the Gold Tooth is in your pocket, press E while holding food 
 2. Pick up a food valuable (Toast, Banana Bow, Red Mushroom, Gumball, Egg, Gem Burger, Milk or Pills) and, while holding it, press **E**. You eat it: it is gone and you heal 10 health points for every $100 it is worth right now.
 3. Take the valuable out of the pocket and the power stops.
 
+Not sure what it does? Hold the Gold Tooth and a short description appears at the bottom of the screen.
+
 ## Features
 
 - **Golden Bite:** eating food heals you based on its current value (a damaged piece of food heals less). If you are already at full health nothing happens and the food is kept. Only you are healed; the food is consumed for everybody.

@@ -20,6 +20,12 @@ Set `DebugMode = true` in the `Debug` section of `BepInEx/config/com.osmar.Charm
 - [ ] Take the valuable out: the power stops.
 - [ ] Use it until the valuable breaks: the slot empties, the power stops, no errors in the log.
 
+## Held description
+- [ ] Hold the Gold Tooth: its name and the description appear at the bottom, readable, not covering the inventory slots, with no flicker; they fade when you let go.
+- [ ] The sentence matches what the power does.
+- [ ] Change the settings it mentions on the host: the sentence follows.
+- [ ] The key shown is the one bound to interact (also with a gamepad).
+
 ## Settings
 - [ ] `WearPercent = 0`: food heals, no wear. `HealPerHundredDollars = 0`: eating is refused. `25`: a $100 food heals 25.
 - [ ] `FoodPrefabNames = Valuable Museum Toast` (restart): only Toast works. Empty value: nothing counts as food.

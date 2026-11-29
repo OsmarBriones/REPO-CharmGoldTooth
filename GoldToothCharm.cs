@@ -23,6 +23,8 @@ namespace CharmGoldTooth
 			EatAtFullHealth = AddSetting("EatAtFullHealth", 0f, 0f, 1f, "0 = you cannot eat while your health is full (the food is kept), 1 = you can eat at full health and the food is wasted.");
 		}
 
+		public override string? Description => GoldenBiteText.Describe(HealPerHundredDollars.Value);
+
 		/// <summary>Health points healed per $100 of the food's current value (0 to 25).</summary>
 		internal CharmSetting HealPerHundredDollars { get; }
 

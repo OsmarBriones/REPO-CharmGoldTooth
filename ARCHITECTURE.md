@@ -67,6 +67,10 @@ The build and unit tests prove the logic and that the game members exist, not th
 - **No cooldown:** the food being consumed is the limit; `TryUse()` only applies the wear.
 - **Dead players** cannot eat. The food list is not host-synced (CharmCore syncs numbers only).
 
+## Held description
+
+`GoldToothCharm.Description` returns `Domain/GoldenBiteText.Describe`; CharmCore shows it while the valuable is held. Needs a CharmCore build that has `Charm.Description`.
+
 ## Runtime hygiene
 
 Checked against `RepoKit/references/runtime-hygiene.md`, item by item (not verified in game; build and unit tests only).
