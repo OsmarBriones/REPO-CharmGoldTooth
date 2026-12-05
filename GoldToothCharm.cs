@@ -6,7 +6,7 @@ using Photon.Pun;
 namespace CharmGoldTooth
 {
 	/// <summary>
-	/// Golden Bite: press E on food to eat it and heal even more. The owner heals on their own machine; the host
+	/// Golden Bite: press E on a held food valuable to eat it and heal. The owner heals on their own machine; the host
 	/// consumes the food after validating the request (see <see cref="OnHostRequest"/>).
 	/// </summary>
 	internal sealed class GoldToothCharm : Charm

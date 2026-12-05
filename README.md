@@ -1,6 +1,6 @@
 # Charm Gold Tooth
 
-Golden Bite: while the Gold Tooth is in your pocket, press E while holding food to eat it and heal. The pricier the food, the more you heal.
+Golden Bite: while the Gold Tooth is in your pocket, hold a food valuable and press E to eat it and heal. The pricier the valuable, the more you heal.
 
 > **Everyone in the lobby must install this mod, together with Pockets and CharmCore.** The power changes what your own character can do and its state shows on your inventory slot, so friends without the mods would see an empty slot and be unable to use the pocket.
 
@@ -14,8 +14,8 @@ Not sure what it does? Hold the Gold Tooth and a short description appears at th
 
 ## Features
 
-- **Golden Bite:** eating food heals you based on its current value (a damaged piece of food heals less). If you are already at full health nothing happens and the food is kept. Only you are healed; the food is consumed for everybody.
-- **It costs the Gold Tooth:** each bite wears away 30% of its original value, and a worn-out Gold Tooth breaks. The food you eat is lost completely.
+- **Golden Bite:** eating a food valuable heals you based on its current value (a damaged one heals less). If you are already at full health nothing happens and the valuable is kept. Only you are healed; the valuable is consumed for everybody.
+- **It costs the Gold Tooth:** each bite wears away 30% of its original value, and a worn-out Gold Tooth breaks. The food valuable you eat is lost completely.
 - **Everything is configurable:** wear, how much each $100 heals, whether you may eat at full health, and which valuables count as food. The host's choices apply to everyone.
 
 ## Requirements
@@ -32,7 +32,7 @@ Settings are in `com.osmar.CharmGoldTooth.cfg` inside `BepInEx/config`, section 
 
 - `Enabled` (default `true`): turn this charm on or off.
 - `WearPercent` (default `30`, 0 to 100): share of the Gold Tooth's original value lost on each bite.
-- `HealPerHundredDollars` (default `10`, 0 to 25): health points healed for every $100 of the food's current value, rounded to a whole number (at least 1). `0` makes eating pointless, so the bite is refused.
+- `HealPerHundredDollars` (default `10`, 0 to 25): health points healed for every $100 of the food valuable's current value, rounded to a whole number (at least 1). `0` makes eating pointless, so the bite is refused.
 - `EatAtFullHealth` (default `0`, 0 or 1): `1` lets you eat when your health is full (the food is wasted).
 - `FoodPrefabNames` (text, same section): the valuables that count as food, separated by commas. Read once when the game starts, so restart after changing it; every player should use the same list, and the host's list decides what is really consumed. A name ending in `*` matches every name that starts with it. Default: Toast, Banana Bow, Red Mushroom, Gumball, Egg, Gem Burger, Milk and Pills.
 
