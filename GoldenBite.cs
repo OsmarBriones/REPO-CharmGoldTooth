@@ -4,13 +4,14 @@ using UnityEngine;
 namespace CharmGoldTooth
 {
 	/// <summary>
-	/// Golden Bite, owner side. While the Gold Tooth is pocketed, pressing E (Interact) while holding a food valuable
-	/// heals the local player (health is owned by each player's own machine) and asks the host to consume the food.
+	/// Golden Bite, owner side. While the Gold Tooth is pocketed, pressing E (Interact) while holding a valuable or a small monster
+	/// heals the local player (health is owned by each player's own machine) and asks the host to take the same amount away from
+	/// what was eaten: value from a valuable, health from a monster.
 	/// </summary>
 	internal sealed class GoldenBite : MonoBehaviour
 	{
-		/// <summary>How long a valuable that was just eaten is remembered, in seconds.</summary>
-		private const float RememberSeconds = 3f;
+		/// <summary>How long a bitten object is remembered, in seconds: its new value or health takes a moment to arrive, and a second press before then would heal from the old number.</summary>
+		private const float RememberSeconds = 0.5f;
 
 		internal GoldToothCharm Charm { get; set; } = null!;
 
@@ -39,20 +40,6 @@ namespace CharmGoldTooth
 				return;
 			}
 
-			PhysGrabObject physGrabObject = grabber.grabbedPhysGrabObject;
-			ValuableObject? valuable = physGrabObject.GetComponent<ValuableObject>();
-			if (valuable == null)
-			{
-				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {physGrabObject.name} is not a valuable"); }
-				return;
-			}
-
-			if (!Charm.Food.Matches(valuable.name))
-			{
-				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {valuable.name} is not on the food list"); }
-				return;
-			}
-
 			PlayerAvatar? avatar = PlayerAvatar.instance;
 			PlayerHealth? health = avatar != null ? avatar.playerHealth : null;
 			if (avatar == null || health == null || avatar.deadSet || avatar.isDisabled)
@@ -61,19 +48,35 @@ namespace CharmGoldTooth
 				return;
 			}
 
+			PhysGrabObject physGrabObject = grabber.grabbedPhysGrabObject;
 			int viewId = physGrabObject.photonView != null ? physGrabObject.photonView.ViewID : 0;
 			int key = ValuableKey.Of(SemiFunc.IsMultiplayer(), viewId, physGrabObject.gameObject.GetInstanceID());
 			if (Charm.Recent.Contains(key, Time.time))
 			{
-				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {valuable.name} (key {key}) was just eaten; ignored"); }
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {physGrabObject.name} (key {key}) was just bitten; ignored"); }
 				return;
 			}
 
-			float value = valuable.dollarValueCurrent;
-			int amount = BiteHealing.HealAmount(value, Charm.HealPerHundredDollars.Value);
-			bool atFullHealth = BiteHealing.IsOn(Charm.EatAtFullHealth.Value);
-			if (Charm.DebugMode) { Charm.LogDebug($"E pressed on {valuable.name} (key {key}): value {value:0}, heal {amount}, health {health.health}/{health.maxHealth}, eat at full health {atFullHealth}"); }
-			if (!BiteHealing.ShouldEat(health.health, health.maxHealth, atFullHealth, amount))
+			int missing = health.maxHealth - health.health;
+			int amount;
+			ValuableObject? valuable = physGrabObject.GetComponent<ValuableObject>();
+			if (valuable != null)
+			{
+				amount = BiteHealing.HealAmount(valuable.dollarValueCurrent, Charm.HealPerHundredDollars.Value, missing);
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on {valuable.name} (key {key}): value {valuable.dollarValueCurrent:0}, heal {amount}, health {health.health}/{health.maxHealth}"); }
+			}
+			else if (SmallMonsters.IsEdible(physGrabObject))
+			{
+				amount = BiteHealing.MonsterHeal((int)Charm.MonsterBiteHealth.Value, missing);
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on the monster {physGrabObject.name} (key {key}): heal {amount}, health {health.health}/{health.maxHealth}"); }
+			}
+			else
+			{
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {physGrabObject.name} is neither a valuable nor a small monster"); }
+				return;
+			}
+
+			if (amount < 1)
 			{
 				Charm.LogDebug("Bite refused: nothing to heal, or health is full");
 				return;
@@ -88,8 +91,8 @@ namespace CharmGoldTooth
 			}
 
 			health.Heal(amount, true);
-			if (Charm.DebugMode) { Charm.LogDebug($"Golden Bite: healed {amount} (health now {health.health}/{health.maxHealth}); asking the host to consume key {key}"); }
-			Charm.SendToHost(GoldToothCharm.EatAction, key);
+			if (Charm.DebugMode) { Charm.LogDebug($"Golden Bite: healed {amount} (health now {health.health}/{health.maxHealth}); asking the host to take it from key {key}"); }
+			Charm.SendToHost(GoldToothCharm.EatAction, key, amount);
 		}
 	}
 }

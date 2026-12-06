@@ -6,8 +6,8 @@ using Photon.Pun;
 namespace CharmGoldTooth
 {
 	/// <summary>
-	/// Golden Bite: press E on a held food valuable to eat it and heal. The owner heals on their own machine; the host
-	/// consumes the food after validating the request (see <see cref="OnHostRequest"/>).
+	/// Golden Bite: press E on a held valuable or small monster to eat it and heal. The owner heals on their own machine; the host
+	/// takes the eaten value (or monster health) after validating the request (see <see cref="OnHostRequest"/>).
 	/// </summary>
 	internal sealed class GoldToothCharm : Charm
 	{
@@ -19,20 +19,17 @@ namespace CharmGoldTooth
 		internal GoldToothCharm()
 			: base("GoldTooth", "Gold Tooth - Golden Bite", defaultWearPercent: 30f, defaultCooldownSeconds: null, PrefabName)
 		{
-			HealPerHundredDollars = AddSetting("HealPerHundredDollars", 10f, 0f, 25f, "Health points one bite heals for every $100 of the food's current value (rounded to a whole number, at least 1). 0 means eating heals nothing, so the bite is refused.");
-			EatAtFullHealth = AddSetting("EatAtFullHealth", 0f, 0f, 1f, "0 = you cannot eat while your health is full (the food is kept), 1 = you can eat at full health and the food is wasted.");
+			HealPerHundredDollars = AddSetting("HealPerHundredDollars", 20f, 0f, 100f, "Health points one bite heals for every $100 of the valuable's current value (rounded to a whole number, at least 1). The valuable loses the same amount of value, so a bite only takes what it heals. 0 means eating heals nothing, so the bite is refused.");
+			MonsterBiteHealth = AddSetting("MonsterBiteHealth", 20f, 1f, 100f, "Health points one bite on a small monster heals. The monster loses the same amount of its own health.");
 		}
 
 		public override string? Description => GoldenBiteText.Describe(HealPerHundredDollars.Value);
 
-		/// <summary>Health points healed per $100 of the food's current value (0 to 25).</summary>
+		/// <summary>Health points healed per $100 of a valuable's current value (0 to 100).</summary>
 		internal CharmSetting HealPerHundredDollars { get; }
 
-		/// <summary>0 or 1: whether eating at full health is allowed.</summary>
-		internal CharmSetting EatAtFullHealth { get; }
-
-		/// <summary>The food allowlist, read once at startup from the plugin's config string.</summary>
-		internal FoodList Food { get; set; } = FoodList.Default();
+		/// <summary>Health points one bite on a small monster heals, and takes from the monster (1 to 100).</summary>
+		internal CharmSetting MonsterBiteHealth { get; }
 
 		/// <summary>Valuables the local player has just eaten (short-lived), so a second E press cannot heal twice.</summary>
 		internal RecentKeys Recent { get; } = new RecentKeys();
@@ -48,8 +45,8 @@ namespace CharmGoldTooth
 		}
 
 		/// <summary>
-		/// Host only: checks the sender really holds a food valuable that is not in a pocket, then destroys it.
-		/// (<c>PhysGrabObject.DestroyPhysGrabObject</c> only acts on the master client.)
+		/// Host only: checks the sender really holds a valuable (not in a pocket) or a small monster, then takes the eaten
+		/// value from the valuable or the eaten health from the monster. The owner sends the key and the health it healed.
 		/// </summary>
 		protected override void OnHostRequest(PlayerAvatar sender, string action, object[] args)
 		{
@@ -59,40 +56,70 @@ namespace CharmGoldTooth
 				return;
 			}
 
-			if (args == null || args.Length < 1 || !(args[0] is int key) || !ValuableKey.IsUsable(SemiFunc.IsMultiplayer(), key))
+			if (args == null || args.Length < 2 || !(args[0] is int key) || !(args[1] is int healed) || !ValuableKey.IsUsable(SemiFunc.IsMultiplayer(), key))
 			{
-				LogDebug("Host: eat request without a usable valuable key; ignored");
+				LogDebug("Host: eat request without a usable key and heal amount; ignored");
 				return;
 			}
 
 			PhysGrabObject? physGrabObject = Resolve(sender, key);
-			ValuableObject? valuable = physGrabObject != null ? physGrabObject.GetComponent<ValuableObject>() : null;
-			if (physGrabObject == null || valuable == null)
+			if (physGrabObject == null)
 			{
-				LogDebug($"Host: eat request for key {key}: no such valuable (already gone?); ignored");
-				return;
-			}
-
-			if (!Food.Matches(valuable.name))
-			{
-				LogDebug($"Host: refused {valuable.name} (key {key}): not on the food list");
+				LogDebug($"Host: eat request for key {key}: nothing found (already gone?); ignored");
 				return;
 			}
 
 			if (!IsHeldBy(physGrabObject, sender))
 			{
-				LogDebug($"Host: refused {valuable.name} (key {key}): the sender is not holding it");
+				LogDebug($"Host: refused {physGrabObject.name} (key {key}): the sender is not holding it");
 				return;
 			}
 
-			if (CharmsApi.CarrierOf(valuable) != null)
+			healed = UnityEngine.Mathf.Clamp(healed, 0, BiteHealing.MaxHeal);
+			ValuableObject? valuable = physGrabObject.GetComponent<ValuableObject>();
+			if (valuable != null)
 			{
-				LogDebug($"Host: refused {valuable.name} (key {key}): it is in a pocket");
+				EatValuable(physGrabObject, valuable, key, healed);
 				return;
 			}
 
-			LogDebug($"Host: consuming {valuable.name} (key {key}, value {valuable.dollarValueCurrent:0}) eaten by its holder");
-			physGrabObject.DestroyPhysGrabObject();
+			EnemyHealth? monster = SmallMonsters.HealthOf(physGrabObject);
+			if (monster != null)
+			{
+				int damage = System.Math.Min(healed, (int)MonsterBiteHealth.Value);
+				if (damage > 0)
+				{
+					LogDebug($"Host: the monster {physGrabObject.name} (key {key}) loses {damage} health");
+					monster.Hurt(damage, UnityEngine.Vector3.zero);
+				}
+
+				return;
+			}
+
+			LogDebug($"Host: refused {physGrabObject.name} (key {key}): neither a valuable nor a small monster");
+		}
+
+		private void EatValuable(PhysGrabObject physGrabObject, ValuableObject valuable, int key, int healed)
+		{
+			if (physGrabObject.dead || CharmsApi.CarrierOf(valuable) != null)
+			{
+				LogDebug($"Host: refused {valuable.name} (key {key}): it is gone or in a pocket");
+				return;
+			}
+
+			PhysGrabObjectImpactDetector? detector = physGrabObject.impactDetector;
+			float eaten = BiteHealing.ValueEaten(healed, HealPerHundredDollars.Value, valuable.dollarValueCurrent);
+			if (detector == null || eaten <= 0f)
+			{
+				LogDebug($"Host: nothing to take from {valuable.name} (key {key})");
+				return;
+			}
+
+			LogDebug($"Host: {valuable.name} (key {key}) loses {eaten:0} of {valuable.dollarValueCurrent:0}");
+
+			// The game's own break routine: the value drops on every machine, the floating loss number shows,
+			// and under 15% of its original value the valuable is destroyed (a fully eaten one is gone).
+			detector.Break(eaten, physGrabObject.transform.position, detector.breakLevelLight, true);
 		}
 
 		private static bool IsHeldBy(PhysGrabObject physGrabObject, PlayerAvatar sender)
