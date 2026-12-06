@@ -22,6 +22,8 @@ Host (`GoldToothCharm.OnHostRequest`, reached through CharmCore's event 183, whi
 
 ## Bomb thrower head
 
+Players know this enemy as the Cleanup Crew; `EnemyBombThrower` is its internal name in the game code.
+
 `BombHeads.EdibleHead` accepts a held object that has an `EnemyBombThrowerHead` whose `currentState` is `Spawn` or `Active` (not `Disabled` or `Explode`). The head is the ball the Bomb Thrower detaches and sends after the players; it explodes after a few seconds. The owner heals a fixed 20 HP (`HeadHeal`, limited by the missing health) and sends `SendToHost("eat", key, amount)`; the host makes the sender let go (`PhysGrabber.OverrideGrabRelease`) and calls `EnemyBombThrowerHead.UpdateState(State.Disabled)`, which the game replicates to everyone. The thrower grows a new head later. The amount sent is ignored for a head.
 
 ### Settings
