@@ -4,28 +4,27 @@ A Charm mod (layer 3 of the PocketCharms family): one valuable, one power. It de
 
 ## The power: Golden Bite
 
-While the Gold Tooth is pocketed, pressing E (`InputKey.Interact`) while holding a valuable or a small monster takes a bite: the owner heals 20 HP per $100 of a valuable's current value (and the valuable loses that value), or 20 HP from a monster (and the monster loses that health). Twin of the Tooth's Hearty Bite with the Gold Tooth numbers, plus monsters.
+While the Gold Tooth is pocketed, pressing E (`InputKey.Interact`) while holding a valuable or a small monster takes a bite. A valuable heals the owner 20 HP per $100 of its current value and loses that value; a small monster is eaten whole and the host heals the owner with its health. Same power as the Tooth's Hearty Bite; only the wear differs (10% per bite).
 
-- `GoldToothCharm : Charm` registers the prefab name `Valuable Museum GoldTooth`, wear 30% per bite, no cooldown, the settings below, the short-lived `RecentKeys` set and the host handler `OnHostRequest`.
+- `GoldToothCharm : Charm` registers the prefab name `Valuable Museum GoldTooth`, wear 10% per bite, no cooldown, the settings below, the short-lived `RecentKeys` set and the host handler `OnHostRequest`.
 - `GoldenBite` (a `MonoBehaviour` on the plugin object) runs on the owner's machine only while `Charm.IsActive`.
-- `Domain/` (game-free, unit tested): `BiteHealing` (heal amount, monster heal, value eaten), `RecentKeys` (double-heal guard), `ValuableKey` (key rule). `SmallMonsters` reads the held monster's `EnemyHealth` and size.
+- `Domain/` (game-free, unit tested): `BiteHealing` (heal amount, value eaten), `RecentKeys` (double-heal guard), `ValuableKey` (key rule). `SmallMonsters` reads the held monster's `EnemyHealth` and size.
 
 ### Flow of a bite
 Owner machine (`GoldenBite.Update`):
 1. `SemiFunc.InputDown(InputKey.Interact)` this frame.
 2. `PhysGrabber.instance.grabbed` and `grabbedPhysGrabObject` give the held object; it must be a `ValuableObject`, or an `EnemyRigidbody` whose `Enemy.Type` is `VeryLight` or `Light`, alive.
 3. The local player must be alive; the key (PhotonView id in multiplayer, instance id alone) must not be in `RecentKeys` (0.5 s).
-4. `BiteHealing.HealAmount(dollarValueCurrent, HealPerHundredDollars, missingHealth)` for a valuable, `MonsterHeal(MonsterBiteHealth, missingHealth)` for a monster; a heal of 0 (full health, no value, rate 0) refuses the bite before any wear.
-5. `Charm.TryUse()` wears the Gold Tooth (30%), then `PlayerHealth.Heal(amount, true)` heals locally (owner only, the game syncs the new health), then `Charm.SendToHost("eat", key, healed)`.
+4. `BiteHealing.HealAmount(dollarValueCurrent, HealPerHundredDollars, missingHealth)` for a valuable, "is anything missing" for a monster (the host heals it); a heal of 0 (full health, no value, rate 0) refuses the bite before any wear.
+5. `Charm.TryUse()` wears the Gold Tooth (10%), then `PlayerHealth.Heal(amount, true)` heals locally (owner only, the game syncs the new health), then `Charm.SendToHost("eat", key, healed)`.
 
-Host (`GoldToothCharm.OnHostRequest`, reached through CharmCore's event 183, which already checked the sender carries the Gold Tooth): resolves the object from the key and checks it is held by the sender (`physGrabObject.playerGrabbing`). A valuable that is not dead and not pocketed (`CharmsApi.CarrierOf`) loses `BiteHealing.ValueEaten(healed, host rate, current value)` through `PhysGrabObjectImpactDetector.Break(.., breakLevelLight, true)`, the game's break routine (the value drops everywhere, the loss number floats up, under 15% of the original value the game destroys it). A small monster takes `min(healed, MonsterBiteHealth)` damage through `EnemyHealth.Hurt`.
+Host (`GoldToothCharm.OnHostRequest`, reached through CharmCore's event 183, which already checked the sender carries the Gold Tooth): resolves the object from the key and checks it is held by the sender (`physGrabObject.playerGrabbing`). A valuable that is not dead and not pocketed (`CharmsApi.CarrierOf`) loses `BiteHealing.ValueEaten(healed, host rate, current value)` through `PhysGrabObjectImpactDetector.Break(.., breakLevelLight, true)`, the game's break routine (the value drops everywhere, the loss number floats up, under 15% of the original value the game destroys it). A small monster is killed with `EnemyHealth.Hurt(1000000, ...)` (the large number beats any damage resistance) and the sender is healed with its `healthCurrent` through `PlayerHealth.HealOther`; only the host knows that health. If the monster survives the hit nobody is healed.
 
 ### Settings
 | Key | Type | Range | Default | Meaning |
 |---|---|---|---|---|
 | `HealPerHundredDollars` | float, HP per $100 | 0 to 100 | 20 | 0 disables the heal (and so the bite). Not negative: eating must not hurt. |
-| `MonsterBiteHealth` | float, HP per monster bite | 1 to 100 | 20 | Health healed and taken from the monster. |
-| `WearPercent` (CharmCore) | float | 0 to 100 | 30 | Wear per bite. |
+| `WearPercent` (CharmCore) | float | 0 to 100 | 10 | Wear per bite. |
 
 
 ## Game members used
@@ -34,7 +33,7 @@ Checked by `CharmGoldTooth.Tests/GameContractTests.cs`:
 - `InputKey.Interact`, `SemiFunc.InputDown(InputKey)`, `SemiFunc.IsMultiplayer()`.
 - `PhysGrabber.instance`, `.grabbed`, `.grabbedPhysGrabObject`, `.playerAvatar`.
 - `PhysGrabObject.playerGrabbing`, `.photonView`, `.dead`, `.impactDetector`; `PhysGrabObjectImpactDetector.Break(float, Vector3, int, bool)`, `.breakLevelLight`.
-- `EnemyRigidbody.enemy`, `Enemy.Type/Health/HasHealth`, `EnemyHealth.Hurt(int, Vector3)/dead`, `EnemyType.VeryLight/Light`.
+- `EnemyRigidbody.enemy`, `Enemy.Type/Health/HasHealth`, `EnemyHealth.Hurt(int, Vector3)/dead/healthCurrent`, `PlayerHealth.HealOther(int, bool)`, `EnemyType.VeryLight/Light`.
 - `ValuableObject.dollarValueCurrent`.
 - `PlayerHealth.Heal(int, bool)`, `.health`, `.maxHealth`; `PlayerAvatar.instance`, `.playerHealth`, `.deadSet`, `.isDisabled`.
 
@@ -48,13 +47,12 @@ Provided by CharmCore: the `Debug.DebugMode` setting (off by default) places the
 
 - Looked up by exact prefab name; a game update that renames the prefab needs a mod update.
 - The Gold Tooth wears when the owner presses E, before the host confirms. If the host refuses (lag, object gone), the tooth wore for nothing; there is no confirmation channel.
-- A client does not know a monster's remaining health (only the host does): it heals its full bite and the host clamps the monster, so biting a nearly dead monster as a client can heal a little more than the monster had left.
 
 ## Not verified (needs the game)
 The build and unit tests prove the logic and that the game members exist, not the behaviour in a running game. Unverified:
 - That E (`Interact`) is not consumed by another system while holding a valuable, and that `grabbedPhysGrabObject` is set for held valuables.
 - That the host-side `Break` on a held valuable drops its value on every machine and that a fully eaten valuable leaves the grabber and haul list clean.
-- That a held small monster can be bitten (the grab holds it) and that `EnemyHealth.Hurt` from a non-lethal bite looks right.
+- That a held small monster can be bitten (the grab holds it) and that the host-side kill plus `HealOther` heal the owner correctly in multiplayer.
 - That `PlayerHealth.Heal` shows the effect and syncs health to other players in multiplayer.
 - That `PhotonView.Find(key)` resolves the valuable on the host and that an `int` argument survives the Photon event.
 - Whether `dollarValueCurrent` is in the unit the player sees as "$100" (assumed dollars).

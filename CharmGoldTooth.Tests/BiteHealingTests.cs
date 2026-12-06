@@ -49,17 +49,6 @@ public class BiteHealingTests
 	}
 
 	[DataTestMethod]
-	[DataRow(20, 100, 20)]
-	[DataRow(20, 5, 5)]
-	[DataRow(20, 0, 0)]
-	[DataRow(0, 50, 0)]
-	[DataRow(-5, 50, 0)]
-	public void MonsterHeal_IsTheBiteLimitedByMissingHealth(int bite, int missing, int expected)
-	{
-		Assert.AreEqual(expected, BiteHealing.MonsterHeal(bite, missing));
-	}
-
-	[DataTestMethod]
 	[DataRow(20, 20f, 500f, 100f)]
 	[DataRow(10, 20f, 500f, 50f)]
 	[DataRow(1, 20f, 500f, 5f)]

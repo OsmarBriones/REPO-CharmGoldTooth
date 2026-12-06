@@ -24,7 +24,7 @@ namespace CharmGoldTooth
 			this.gameObject.transform.parent = null;
 			this.gameObject.hideFlags = HideFlags.HideAndDontSave;
 
-			// Registering binds Enabled, WearPercent, HealPerHundredDollars, MonsterBiteHealth and the Debug section (DebugMode) in this mod config file.
+			// Registering binds Enabled, WearPercent, HealPerHundredDollars and the Debug section (DebugMode) in this mod config file.
 			GoldToothCharm charm = new GoldToothCharm();
 			CharmsApi.Register(charm, Config);
 

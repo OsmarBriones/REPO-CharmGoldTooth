@@ -6,7 +6,7 @@ namespace CharmGoldTooth
 	/// <summary>
 	/// Golden Bite, owner side. While the Gold Tooth is pocketed, pressing E (Interact) while holding a valuable or a small monster
 	/// heals the local player (health is owned by each player's own machine) and asks the host to take the same amount away from
-	/// what was eaten: value from a valuable, health from a monster.
+	/// a valuable; a monster is eaten whole by the host, which heals the player with the monster's health.
 	/// </summary>
 	internal sealed class GoldenBite : MonoBehaviour
 	{
@@ -59,6 +59,7 @@ namespace CharmGoldTooth
 
 			int missing = health.maxHealth - health.health;
 			int amount;
+			bool monster = false;
 			ValuableObject? valuable = physGrabObject.GetComponent<ValuableObject>();
 			if (valuable != null)
 			{
@@ -67,8 +68,10 @@ namespace CharmGoldTooth
 			}
 			else if (SmallMonsters.IsEdible(physGrabObject))
 			{
-				amount = BiteHealing.MonsterHeal((int)Charm.MonsterBiteHealth.Value, missing);
-				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on the monster {physGrabObject.name} (key {key}): heal {amount}, health {health.health}/{health.maxHealth}"); }
+				// Eaten whole: the host heals as much health as the monster had (only the host knows it), so here only "is anything missing" matters.
+				monster = true;
+				amount = missing > 0 ? 1 : 0;
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on the monster {physGrabObject.name} (key {key}), health {health.health}/{health.maxHealth}"); }
 			}
 			else
 			{
@@ -87,6 +90,13 @@ namespace CharmGoldTooth
 			{
 				Charm.Recent.Remove(key);
 				Charm.LogDebug("Bite refused: the charm is not ready");
+				return;
+			}
+
+			if (monster)
+			{
+				if (Charm.DebugMode) { Charm.LogDebug($"Golden Bite: asking the host to eat the monster with key {key}"); }
+				Charm.SendToHost(GoldToothCharm.EatAction, key, 0);
 				return;
 			}
 

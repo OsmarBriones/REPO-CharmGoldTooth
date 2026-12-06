@@ -30,17 +30,6 @@ namespace CharmGoldTooth.Domain
 			return Math.Min(amount, missingHealth);
 		}
 
-		/// <summary>Health points a bite on a monster gives: <paramref name="biteHealth"/>, never more than the <paramref name="missingHealth"/> the player lacks. 0 when either is not positive.</summary>
-		internal static int MonsterHeal(int biteHealth, int missingHealth)
-		{
-			if (biteHealth <= 0 || missingHealth <= 0)
-			{
-				return 0;
-			}
-
-			return Math.Min(Math.Min(biteHealth, MaxHeal), missingHealth);
-		}
-
 		/// <summary>
 		/// Dollars a bite takes from a valuable: what <paramref name="healed"/> health points are worth at <paramref name="hpPerHundredDollars"/>
 		/// per $100, rounded up so a bite is never free, and never more than the valuable still has. 0 when nothing was healed.

@@ -16,20 +16,19 @@ namespace CharmGoldTooth
 		/// <summary>The host request that asks for a food valuable to be consumed. Argument 0 is the valuable's key (int).</summary>
 		internal const string EatAction = "eat";
 
+		/// <summary>Damage a bite deals to a monster it eats: far more than any monster has, so its damage resistance cannot save it.</summary>
+		private const int KillDamage = 1000000;
+
 		internal GoldToothCharm()
-			: base("GoldTooth", "Gold Tooth - Golden Bite", defaultWearPercent: 30f, defaultCooldownSeconds: null, PrefabName)
+			: base("GoldTooth", "Gold Tooth - Golden Bite", defaultWearPercent: 10f, defaultCooldownSeconds: null, PrefabName)
 		{
 			HealPerHundredDollars = AddSetting("HealPerHundredDollars", 20f, 0f, 100f, "Health points one bite heals for every $100 of the valuable's current value (rounded to a whole number, at least 1). The valuable loses the same amount of value, so a bite only takes what it heals. 0 means eating heals nothing, so the bite is refused.");
-			MonsterBiteHealth = AddSetting("MonsterBiteHealth", 20f, 1f, 100f, "Health points one bite on a small monster heals. The monster loses the same amount of its own health.");
 		}
 
 		public override string? Description => GoldenBiteText.Describe(HealPerHundredDollars.Value);
 
 		/// <summary>Health points healed per $100 of a valuable's current value (0 to 100).</summary>
 		internal CharmSetting HealPerHundredDollars { get; }
-
-		/// <summary>Health points one bite on a small monster heals, and takes from the monster (1 to 100).</summary>
-		internal CharmSetting MonsterBiteHealth { get; }
 
 		/// <summary>Valuables the local player has just eaten (short-lived), so a second E press cannot heal twice.</summary>
 		internal RecentKeys Recent { get; } = new RecentKeys();
@@ -46,7 +45,7 @@ namespace CharmGoldTooth
 
 		/// <summary>
 		/// Host only: checks the sender really holds a valuable (not in a pocket) or a small monster, then takes the eaten
-		/// value from the valuable or the eaten health from the monster. The owner sends the key and the health it healed.
+		/// value from the valuable, or eats the monster whole and heals the sender with its health. For a valuable the owner sends the health it healed.
 		/// </summary>
 		protected override void OnHostRequest(PlayerAvatar sender, string action, object[] args)
 		{
@@ -86,17 +85,35 @@ namespace CharmGoldTooth
 			EnemyHealth? monster = SmallMonsters.HealthOf(physGrabObject);
 			if (monster != null)
 			{
-				int damage = System.Math.Min(healed, (int)MonsterBiteHealth.Value);
-				if (damage > 0)
-				{
-					LogDebug($"Host: the monster {physGrabObject.name} (key {key}) loses {damage} health");
-					monster.Hurt(damage, UnityEngine.Vector3.zero);
-				}
-
+				EatMonster(sender, physGrabObject, monster);
 				return;
 			}
 
 			LogDebug($"Host: refused {physGrabObject.name} (key {key}): neither a valuable nor a small monster");
+		}
+
+		/// <summary>
+		/// Eats a small monster whole: it is killed with the game's own damage routine and the sender is healed with the health it had.
+		/// Only the host knows a monster's current health, so the host heals the sender (<c>HealOther</c> reaches the owner's machine).
+		/// </summary>
+		private void EatMonster(PlayerAvatar sender, PhysGrabObject physGrabObject, EnemyHealth monster)
+		{
+			int health = UnityEngine.Mathf.Clamp(monster.healthCurrent, 0, BiteHealing.MaxHeal);
+			if (health <= 0 || sender.playerHealth == null)
+			{
+				LogDebug($"Host: {physGrabObject.name} has no health to give; ignored");
+				return;
+			}
+
+			monster.Hurt(KillDamage, UnityEngine.Vector3.zero);
+			if (monster.healthCurrent > 0)
+			{
+				LogDebug($"Host: {physGrabObject.name} resisted and was not eaten");
+				return;
+			}
+
+			LogDebug($"Host: {physGrabObject.name} eaten whole, healing the sender {health}");
+			sender.playerHealth.HealOther(health, true);
 		}
 
 		private void EatValuable(PhysGrabObject physGrabObject, ValuableObject valuable, int key, int healed)
