@@ -4,6 +4,12 @@ Golden Bite: while the Gold Tooth is in your pocket, hold a valuable or a small 
 
 > **Everyone in the lobby must install this mod, together with Pockets and CharmCore.** The power changes what your own character can do and its state shows on your inventory slot, so friends without the mods would see an empty slot and be unable to use the pocket.
 
+## Preview
+
+![Gameplay Preview](https://raw.githubusercontent.com/OsmarBriones/REPO-CharmGoldTooth/master/assets/preview.gif)
+
+*The captions, the pauses and the zoomed pictures are added to the recording to explain it; the game does not show them. The walking is fast-forwarded.*
+
 ## How to Use
 
 1. Find the **Gold Tooth** valuable and store it in a free inventory slot with [Pockets](https://thunderstore.io/c/repo/p/OsmarBriones/Pockets/) (grab it, press the slot key).
