@@ -20,6 +20,10 @@ Owner machine (`GoldenBite.Update`):
 
 Host (`GoldToothCharm.OnHostRequest`, reached through CharmCore's event 183, which already checked the sender carries the Gold Tooth): resolves the object from the key and checks it is held by the sender (`physGrabObject.playerGrabbing`). A valuable that is not dead and not pocketed (`CharmsApi.CarrierOf`) loses `BiteHealing.ValueEaten(healed, host rate, current value)` through `PhysGrabObjectImpactDetector.Break(.., breakLevelLight, true)`, the game's break routine (the value drops everywhere, the loss number floats up, under 15% of the original value the game destroys it). A small monster is killed with `EnemyHealth.Hurt(1000000, ...)` (the large number beats any damage resistance) and the sender is healed with its `healthCurrent` through `PlayerHealth.HealOther`; only the host knows that health. If the monster survives the hit nobody is healed.
 
+## Bomb thrower head
+
+`BombHeads.EdibleHead` accepts a held object that has an `EnemyBombThrowerHead` whose `currentState` is `Spawn` or `Active` (not `Disabled` or `Explode`). The head is the ball the Bomb Thrower detaches and sends after the players; it explodes after a few seconds. The owner heals a fixed 20 HP (`HeadHeal`, limited by the missing health) and sends `SendToHost("eat", key, amount)`; the host makes the sender let go (`PhysGrabber.OverrideGrabRelease`) and calls `EnemyBombThrowerHead.UpdateState(State.Disabled)`, which the game replicates to everyone. The thrower grows a new head later. The amount sent is ignored for a head.
+
 ### Settings
 | Key | Type | Range | Default | Meaning |
 |---|---|---|---|---|

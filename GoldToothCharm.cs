@@ -82,6 +82,22 @@ namespace CharmGoldTooth
 				return;
 			}
 
+			EnemyBombThrowerHead? head = BombHeads.EdibleHead(physGrabObject);
+			if (head != null)
+			{
+				// The sender lets go first (the vanilla way for the host to make a player release), then the head is switched off
+				// before it can explode; the thrower grows a new one later. The owner heals itself with a fixed amount.
+				PhysGrabber? grabber = sender.physGrabber;
+				if (grabber != null)
+				{
+					grabber.OverrideGrabRelease(-1);
+				}
+
+				head.UpdateState(EnemyBombThrowerHead.State.Disabled);
+				LogDebug($"Host: {physGrabObject.name} (key {key}) eaten, its explosion is cancelled");
+				return;
+			}
+
 			EnemyHealth? monster = SmallMonsters.HealthOf(physGrabObject);
 			if (monster != null)
 			{
@@ -89,7 +105,7 @@ namespace CharmGoldTooth
 				return;
 			}
 
-			LogDebug($"Host: refused {physGrabObject.name} (key {key}): neither a valuable nor a small monster");
+			LogDebug($"Host: refused {physGrabObject.name} (key {key}): neither a valuable, a bomb head nor a small monster");
 		}
 
 		/// <summary>

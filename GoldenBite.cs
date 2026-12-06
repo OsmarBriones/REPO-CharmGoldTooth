@@ -60,11 +60,19 @@ namespace CharmGoldTooth
 			int missing = health.maxHealth - health.health;
 			int amount;
 			bool monster = false;
+			bool head = false;
 			ValuableObject? valuable = physGrabObject.GetComponent<ValuableObject>();
 			if (valuable != null)
 			{
 				amount = BiteHealing.HealAmount(valuable.dollarValueCurrent, Charm.HealPerHundredDollars.Value, missing);
 				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on {valuable.name} (key {key}): value {valuable.dollarValueCurrent:0}, heal {amount}, health {health.health}/{health.maxHealth}"); }
+			}
+			else if (BombHeads.EdibleHead(physGrabObject) != null)
+			{
+				// A bomb thrower's head has no health or value: it heals a fixed amount and its explosion is cancelled.
+				head = true;
+				amount = BiteHealing.HeadHeal(missing);
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed on the bomb head {physGrabObject.name} (key {key}): heal {amount}, health {health.health}/{health.maxHealth}"); }
 			}
 			else if (SmallMonsters.IsEdible(physGrabObject))
 			{
@@ -75,7 +83,7 @@ namespace CharmGoldTooth
 			}
 			else
 			{
-				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {physGrabObject.name} is neither a valuable nor a small monster"); }
+				if (Charm.DebugMode) { Charm.LogDebug($"E pressed: {physGrabObject.name} is neither a valuable, a bomb head nor a small monster"); }
 				return;
 			}
 
