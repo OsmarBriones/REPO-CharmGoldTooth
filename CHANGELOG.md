@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-06
 
 ### Added
 - Golden Bite: with the Gold Tooth in your pocket, press E while holding a valuable to take a bite. You heal 20 HP per $100 of its value, never more than the health you are missing, and the valuable loses the same amount of value (the game breaks it once it falls under 15% of its original value).
